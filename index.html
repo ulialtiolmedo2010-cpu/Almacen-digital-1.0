@@ -2,27 +2,30 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#090d16">
-  <title>Gestión de Carrito - Espacio Digital</title>
+  <meta name="description" content="Sistema de gestión e inventario del carrito de computadoras - Espacio Digital">
+  <title>Espacio Digital · Gestión de carrito</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 
-  <!-- FontAwesome para iconos -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-  <!-- QRCode.js para generar códigos QR -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
 
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" type="image/png" href="35.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+
+  <!-- Anuncios para lectores de pantalla -->
+  <div id="aria-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <a href="#main-content" class="skip-link">Saltar al contenido</a>
 
   <header class="header">
     <div class="header-content">
@@ -36,7 +39,7 @@
         </div>
       </div>
 
-      <div class="metrics" aria-label="Resumen del carrito">
+      <div class="metrics" aria-label="Resumen del carrito" role="status">
         <div class="metric metric-ok">
           <strong id="stat-disponibles">0</strong>
           <span>Disponibles</span>
@@ -49,55 +52,67 @@
     </div>
   </header>
 
-  <main class="main-container">
+  <main id="main-content" class="main-container">
 
     <div id="btn-volver-container" class="hidden">
-      <button type="button" onclick="volverACarritos()" class="btn ghost">
+      <button type="button" id="btn-volver" class="btn ghost">
         <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver a carritos
       </button>
     </div>
 
-    <section class="section">
+    <section class="section" aria-labelledby="titulo-seccion">
       <div class="section-header">
         <div>
-          <h2 id="titulo-seccion"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i> Selección de carrito</h2>
+          <h2 id="titulo-seccion" tabindex="-1">
+            <i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i> Selección de carrito
+          </h2>
           <p id="subtitulo-seccion">Elegí un carrito para ver sus computadoras.</p>
         </div>
 
         <div class="search-box hidden" id="search-box-container">
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-          <input type="search" id="input-busqueda" placeholder="Buscar por número o alumno" aria-label="Buscar computadora">
+          <input type="search" id="input-busqueda" placeholder="Buscar por número o alumno"
+                 aria-label="Buscar computadora por número o alumno" autocomplete="off">
         </div>
       </div>
 
-      <!-- Filtros por estado (solo dentro del carrito) -->
       <div class="chips hidden" id="filtros-container" role="group" aria-label="Filtrar por estado">
-        <button type="button" class="chip is-active" data-filtro="todas" onclick="cambiarFiltro('todas')">Todas</button>
-        <button type="button" class="chip" data-filtro="disponible" onclick="cambiarFiltro('disponible')">Disponibles</button>
-        <button type="button" class="chip" data-filtro="prestada" onclick="cambiarFiltro('prestada')">Prestadas</button>
+        <button type="button" class="chip is-active" data-filtro="todas" aria-pressed="true">Todas</button>
+        <button type="button" class="chip" data-filtro="disponible" aria-pressed="false">Disponibles</button>
+        <button type="button" class="chip" data-filtro="prestada" aria-pressed="false">Prestadas</button>
       </div>
 
-      <div id="grid-carrito" class="grid-carrito">
+      <div id="grid-carrito" class="grid-carrito" role="list">
         <!-- Generado dinámicamente -->
       </div>
     </section>
 
-    <section class="section history-section">
+    <section class="section history-section" aria-labelledby="titulo-historial">
       <div class="section-header">
-        <h3><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historial de devoluciones</h3>
-        <span id="historial-count" class="count-tag">0 registros</span>
+        <div>
+          <h3 id="titulo-historial">
+            <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historial de devoluciones
+          </h3>
+        </div>
+        <div class="history-actions">
+          <span id="historial-count" class="count-tag">0 registros</span>
+          <button type="button" class="btn ghost btn-sm" data-action="limpiar-historial"
+                  title="Borrar historial" aria-label="Borrar historial de devoluciones">
+            <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+          </button>
+        </div>
       </div>
 
       <div class="table-responsive">
         <table>
           <thead>
             <tr>
-              <th>Compu</th>
-              <th>Alumno</th>
-              <th>Autorizó</th>
-              <th>Devuelta</th>
-              <th>Tiempo total</th>
-              <th>Observaciones</th>
+              <th scope="col">Compu</th>
+              <th scope="col">Alumno</th>
+              <th scope="col">Autorizó</th>
+              <th scope="col">Devuelta</th>
+              <th scope="col">Tiempo total</th>
+              <th scope="col">Observaciones</th>
             </tr>
           </thead>
           <tbody id="tabla-historial">
@@ -106,15 +121,32 @@
         </table>
       </div>
     </section>
+
+    <footer class="app-footer">
+      <div class="footer-actions">
+        <button type="button" class="btn ghost btn-sm" data-action="exportar"
+                title="Descargar backup JSON">
+          <i class="fa-solid fa-download" aria-hidden="true"></i> Exportar datos
+        </button>
+        <button type="button" class="btn ghost btn-sm" data-action="importar"
+                title="Restaurar desde backup">
+          <i class="fa-solid fa-upload" aria-hidden="true"></i> Importar
+        </button>
+        <input type="file" id="input-importar" accept=".json,application/json" class="hidden" aria-hidden="true">
+      </div>
+      <p class="footer-note">Datos guardados en este dispositivo · v1.1</p>
+    </footer>
   </main>
 
   <!-- MODAL: REGISTRAR PRÉSTAMO -->
   <div id="modal-prestamo" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="titulo-prestamo">
     <div class="modal-content">
-      <button type="button" onclick="cerrarModal('modal-prestamo')" class="close-btn" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+      <button type="button" onclick="cerrarModal('modal-prestamo')" class="close-btn" aria-label="Cerrar">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
 
       <div class="modal-header">
-        <div class="modal-icon ok-bg"><i class="fa-solid fa-hand-holding-hand" aria-hidden="true"></i></div>
+        <div class="modal-icon ok-bg" aria-hidden="true"><i class="fa-solid fa-hand-holding-hand"></i></div>
         <div>
           <h3 id="titulo-prestamo">Registrar salida</h3>
           <p id="modal-prestamo-titulo">Compu N° --</p>
@@ -126,7 +158,7 @@
 
         <div class="form-group">
           <label for="input-alumno">Alumno o persona que se la lleva</label>
-          <input type="text" id="input-alumno" required placeholder="Ej: Ramiro Gil" autocomplete="off">
+          <input type="text" id="input-alumno" required placeholder="Ej: Ramiro Gil" autocomplete="name">
         </div>
 
         <div class="form-group">
@@ -150,10 +182,12 @@
   <!-- MODAL: REGISTRAR DEVOLUCIÓN -->
   <div id="modal-devolucion" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="titulo-devolucion">
     <div class="modal-content">
-      <button type="button" onclick="cerrarModal('modal-devolucion')" class="close-btn" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+      <button type="button" onclick="cerrarModal('modal-devolucion')" class="close-btn" aria-label="Cerrar">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
 
       <div class="modal-header">
-        <div class="modal-icon warn-bg"><i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i></div>
+        <div class="modal-icon warn-bg" aria-hidden="true"><i class="fa-solid fa-arrow-rotate-left"></i></div>
         <div>
           <h3 id="titulo-devolucion">Registrar devolución</h3>
           <p id="modal-devolucion-titulo">Compu N° --</p>
@@ -185,16 +219,21 @@
   <!-- MODAL: VER CÓDIGO QR -->
   <div id="modal-qr" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="qr-compu-titulo">
     <div class="modal-content text-center">
-      <button type="button" onclick="cerrarModal('modal-qr')" class="close-btn" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+      <button type="button" onclick="cerrarModal('modal-qr')" class="close-btn" aria-label="Cerrar">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
 
       <h3 id="qr-compu-titulo" class="modal-title-sm">Compu N° --</h3>
       <p class="modal-subtitle">Código QR para etiquetar el equipo</p>
 
       <div class="qr-box" id="contenedor-qr"></div>
 
-      <p class="modal-footer-text">Escanealo para abrir la ficha rápida de esta computadora.</p>
+      <p class="modal-footer-text">Escanealo para identificar esta computadora.</p>
     </div>
   </div>
+
+  <!-- Contenedor de toasts -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-relevant="additions"></div>
 
   <script src="script.js"></script>
 </body>

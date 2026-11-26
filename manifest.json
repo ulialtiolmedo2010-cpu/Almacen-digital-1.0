@@ -1,7 +1,7 @@
 {
   "short_name": "Almacén Digital",
-  "name": "Almacén Digital 10",
-  "description": "Sistema de gestión e inventario",
+  "name": "Almacén Digital · Espacio Digital",
+  "description": "Sistema de gestión e inventario del carrito de computadoras",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#090d16",
@@ -11,12 +11,14 @@
     {
       "src": "/icon-192.png",
       "type": "image/png",
-      "sizes": "192x192"
+      "sizes": "192x192",
+      "purpose": "any"
     },
     {
       "src": "/icon-512.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "512x512",
+      "purpose": "any maskable"
     }
   ]
 }

@@ -1,450 +1,867 @@
-const TOTAL_COMPUTADORAS = 30;
-let computadoras = [];
-let historialDevoluciones = [];
-let vistaActual = 'inicio'; // 'inicio' o 'detalle'
-let filtroEstado = 'todas'; // 'todas' | 'disponible' | 'prestada'
+/* Espacio Digital - Tema Oscuro Moderno */
 
-// Evita que un nombre con símbolos rompa la página
-function esc(texto) {
-  return String(texto ?? '').replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[c]));
+:root {
+  --bg: #090d16;
+  --bg-glow: radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.08), transparent 40%),
+             radial-gradient(circle at 85% 10%, rgba(129, 140, 248, 0.08), transparent 40%);
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --surface-glass: rgba(17, 24, 39, 0.78);
+  --ink: #f8fafc;
+  --muted: #94a3b8;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+
+  --primary: #38bdf8;
+  --primary-hover: #7dd3fc;
+  --primary-gradient: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+  --on-primary: #061320;
+
+  --ok: #34d399;
+  --ok-hover: #6ee7b7;
+  --ok-tint: rgba(16, 185, 129, 0.12);
+  --ok-border: rgba(52, 211, 153, 0.28);
+  --on-ok: #052e1e;
+
+  --warn: #fb923c;
+  --warn-hover: #fdba74;
+  --warn-tint: rgba(249, 115, 22, 0.12);
+  --warn-border: rgba(251, 146, 60, 0.3);
+  --on-warn: #2c1103;
+
+  --focus: #38bdf8;
+  --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45), 0 4px 10px -6px rgba(0, 0, 0, 0.3);
+  --radius: 16px;
+  --radius-sm: 10px;
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  cargarDatosLocalStorage();
-  renderizar();
-  renderizarHistorial();
-  
-  setInterval(actualizarCronometros, 1000);
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; color-scheme: dark; }
 
-  document.getElementById("input-busqueda").addEventListener("input", (e) => {
-    if (vistaActual === 'detalle') {
-      renderizarMatriz(e.target.value.toLowerCase());
-    }
-  });
+body {
+  font-family: 'Plus Jakarta Sans', 'Atkinson Hyperlegible', system-ui, -apple-system, sans-serif;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  background-color: var(--bg);
+  background-image: var(--bg-glow);
+  background-attachment: fixed;
+  color: var(--ink);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
 
-  // Cerrar ventanas con Escape o tocando fuera
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      document.querySelectorAll(".modal:not(.hidden)").forEach(m => m.classList.add("hidden"));
-    }
-  });
-  document.querySelectorAll(".modal").forEach(m => {
-    m.addEventListener("click", (e) => {
-      if (e.target === m) m.classList.add("hidden");
-    });
-  });
-});
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
 
-function cargarDatosLocalStorage() {
-  const compusGuardadas = localStorage.getItem("espacio_digital_compus");
-  const historialGuardado = localStorage.getItem("espacio_digital_historial");
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 
-  if (compusGuardadas) {
-    computadoras = JSON.parse(compusGuardadas);
-  } else {
-    for (let i = 1; i <= TOTAL_COMPUTADORAS; i++) {
-      computadoras.push({
-        id: i,
-        numero: i < 10 ? `0${i}` : `${i}`,
-        estado: 'disponible',
-        alumno: '',
-        profesor: '',
-        obsSalida: '',
-        horaSalida: null
-      });
-    }
-    guardarEnLocalStorage();
+.hidden { display: none !important; }
+.text-center { text-align: center; }
+
+/* ---------- Encabezado Glassmorphism ---------- */
+.header {
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.header-content {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 0.9rem 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+}
+
+.brand { display: flex; align-items: center; gap: 0.9rem; }
+
+.brand-icon {
+  width: 2.85rem;
+  height: 2.85rem;
+  display: grid;
+  place-items: center;
+  background: var(--primary-gradient);
+  color: var(--on-primary);
+  border-radius: 12px;
+  font-size: 1.25rem;
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
+}
+
+.brand h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.brand p { font-size: 0.85rem; color: var(--muted); }
+
+.metrics { display: flex; gap: 0.75rem; }
+
+.metric {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.metric strong {
+  font-size: 1.55rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-ok {
+  background: var(--ok-tint);
+  color: var(--ok);
+  border-color: var(--ok-border);
+}
+
+.metric-out {
+  background: var(--warn-tint);
+  color: var(--warn);
+  border-color: var(--warn-border);
+}
+
+/* ---------- Estructura ---------- */
+.main-container {
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem 3.5rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.15rem;
+}
+
+.section-header h2,
+.section-header h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.section-header h2 i,
+.section-header h3 i { color: var(--primary); font-size: 1.05rem; }
+
+.section-header p { font-size: 0.92rem; color: var(--muted); margin-top: 0.2rem; }
+
+/* ---------- Botones ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.15rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 0.92rem;
+  line-height: 1.2;
+  transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.btn:hover:not(:disabled) { transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.btn.primary {
+  background: var(--primary-gradient);
+  color: var(--on-primary);
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.28);
+}
+.btn.primary:hover:not(:disabled) {
+  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.42);
+}
+
+.btn.success {
+  background: var(--ok);
+  color: var(--on-ok);
+  font-weight: 700;
+}
+.btn.success:hover:not(:disabled) {
+  background: var(--ok-hover);
+  box-shadow: 0 4px 14px rgba(52, 211, 153, 0.25);
+}
+
+.btn.warn {
+  background: var(--warn);
+  color: var(--on-warn);
+  font-weight: 700;
+}
+.btn.warn:hover:not(:disabled) {
+  background: var(--warn-hover);
+  box-shadow: 0 4px 14px rgba(251, 146, 60, 0.25);
+}
+
+.btn.ghost {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.btn.ghost:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--muted);
+}
+
+/* ---------- Búsqueda y filtros ---------- */
+.search-box { position: relative; width: min(100%, 320px); }
+
+.search-box i {
+  position: absolute;
+  left: 0.95rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search-box input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.95rem 0.5rem 2.6rem;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.search-box input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+}
+
+.search-box input::placeholder { color: var(--muted); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.15rem; }
+
+.chip {
+  min-height: 2.4rem;
+  padding: 0.35rem 1.05rem;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--muted);
+  transition: all 0.15s ease;
+}
+
+.chip:hover { border-color: var(--primary); color: var(--ink); }
+
+.chip.is-active {
+  background: rgba(56, 189, 248, 0.15);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* ---------- Carrito (vista inicial) ---------- */
+.grid-carrito {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(182px, 1fr));
+  gap: 1rem;
+}
+
+.grid-carrito.is-home { grid-template-columns: 1fr; }
+
+.cart-card {
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.55) 0%, var(--surface) 100%);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.75rem;
+  display: grid;
+  gap: 1.4rem;
+  max-width: 780px;
+}
+
+.cart-head { display: flex; align-items: center; gap: 1.1rem; }
+
+.cart-icon {
+  width: 3.75rem;
+  height: 3.75rem;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  color: var(--primary);
+  font-size: 1.65rem;
+}
+
+.cart-head h3 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.015em; }
+.cart-head p { color: var(--muted); font-size: 0.95rem; }
+
+.cart-meter-bar {
+  height: 0.65rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.cart-meter-bar span {
+  display: block;
+  height: 100%;
+  width: var(--p, 0%);
+  background: linear-gradient(90deg, #10b981, #34d399);
+  border-radius: 999px;
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.45);
+  transition: width 0.35s ease;
+}
+
+.cart-meter p { margin-top: 0.6rem; font-size: 0.95rem; color: var(--muted); }
+.cart-meter strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.cart-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.cart-actions .btn.primary { flex: 1 1 100%; min-height: 3.3rem; font-size: 1.02rem; }
+.cart-actions .btn.success,
+.cart-actions .btn.warn { flex: 1 1 200px; }
+
+/* ---------- Tarjetas de computadoras ---------- */
+.card-compu {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.card-compu::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+
+.card-compu:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+.card-disponible::before {
+  background: linear-gradient(90deg, #10b981, #34d399);
+}
+
+.card-prestada {
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.08) 0%, var(--surface) 75%);
+  border-color: var(--warn-border);
+}
+
+.card-prestada::before {
+  background: linear-gradient(90deg, #f97316, #fb923c);
+}
+
+.card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+
+.card-num {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-num small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 0.25rem;
+}
+
+.qr-btn {
+  width: 2.35rem;
+  height: 2.35rem;
+  display: grid;
+  place-items: center;
+  margin: -0.25rem -0.25rem 0 0;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 1rem;
+  transition: all 0.15s ease;
+}
+
+.qr-btn:hover {
+  background: var(--surface-2);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  width: fit-content;
+}
+
+.estado.ok {
+  background: var(--ok-tint);
+  color: var(--ok);
+  border: 1px solid var(--ok-border);
+}
+
+.estado.out {
+  background: var(--warn-tint);
+  color: var(--warn);
+  border: 1px solid var(--warn-border);
+}
+
+.card-body-prestada { display: grid; gap: 0.28rem; }
+
+.card-body-prestada p {
+  font-size: 0.86rem;
+  color: #cbd5e1;
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-body-prestada i { color: var(--muted); width: 0.95rem; text-align: center; flex: none; }
+
+.timer {
+  margin-top: 0.35rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  background: rgba(9, 13, 22, 0.65);
+  border: 1px solid var(--warn-border);
+  font-weight: 700;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--warn);
+  text-align: center;
+}
+
+.btn-card { width: 100%; min-height: 2.55rem; margin-top: auto; border-radius: 5px;}
+
+.empty {
+  grid-column: 1 / -1;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+}
+
+/* ---------- Historial ---------- */
+.history-section {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.4rem;
+}
+
+.count-tag {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--primary);
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+}
+
+.table-responsive { overflow-x: auto; }
+
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.92rem; }
+
+th {
+  padding: 0.75rem 0.9rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid var(--line-strong);
+  white-space: nowrap;
+}
+
+td { padding: 0.85rem 0.9rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr { transition: background-color 0.12s ease; }
+tbody tr:hover td { background: rgba(255, 255, 255, 0.025); }
+
+td.muted { color: var(--muted); }
+td.tiempo { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; color: var(--primary); }
+td.vacio { text-align: center; color: var(--muted); padding: 2rem 1rem; }
+
+.falla-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: var(--warn-tint);
+  border: 1px solid var(--warn-border);
+  color: var(--warn);
+  font-weight: 600;
+  font-size: 0.84rem;
+}
+
+.sin-fallas { color: var(--muted); font-size: 0.88rem; }
+
+/* ---------- Ventanas (modales) ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(4, 7, 13, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow-y: auto;
+}
+
+.modal-content {
+  position: relative;
+  width: 100%;
+  max-width: 450px;
+  padding: 1.65rem;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+}
+
+.close-btn {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  width: 2.35rem;
+  height: 2.35rem;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 1rem;
+  transition: all 0.15s ease;
+}
+
+.close-btn:hover { background: var(--surface-2); color: var(--ink); border-color: var(--line-strong); }
+
+.modal-header { display: flex; align-items: center; gap: 0.9rem; margin: 0 2.5rem 1.35rem 0; }
+
+.modal-icon {
+  width: 2.85rem;
+  height: 2.85rem;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 12px;
+  font-size: 1.15rem;
+}
+
+.ok-bg { background: var(--ok-tint); color: var(--ok); border: 1px solid var(--ok-border); }
+.warn-bg { background: var(--warn-tint); color: var(--warn); border: 1px solid var(--warn-border); }
+
+.modal-header h3 { font-size: 1.18rem; font-weight: 700; line-height: 1.25; }
+.modal-header p { font-size: 0.9rem; color: var(--muted); }
+
+.modal-info-box {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.95rem 1.05rem;
+  margin-bottom: 1.25rem;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+.modal-info-box div { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.92rem; }
+.modal-info-box dt { color: var(--muted); }
+.modal-info-box dd { font-weight: 700; text-align: right; }
+.highlight-time { color: var(--warn); font-variant-numeric: tabular-nums; }
+
+.form-group { margin-bottom: 1.05rem; }
+
+.form-group label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.4rem; color: #e2e8f0; }
+.form-group .optional { font-weight: 400; color: var(--muted); }
+
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  min-height: 2.8rem;
+  padding: 0.6rem 0.85rem;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+}
+
+.form-group textarea { resize: vertical; min-height: 5.5rem; }
+.form-group input::placeholder,
+.form-group textarea::placeholder { color: var(--muted); opacity: 0.7; }
+
+.modal-actions { display: flex; gap: 0.65rem; justify-content: flex-end; margin-top: 1.5rem; flex-wrap: wrap; }
+
+.modal-title-sm { font-size: 1.2rem; font-weight: 700; margin: 0 2rem 0.25rem; }
+.modal-subtitle { font-size: 0.92rem; color: var(--muted); margin-bottom: 1.15rem; }
+.qr-box {
+  background: #ffffff;
+  padding: 1rem;
+  border-radius: 12px;
+  box-shadow: 0 0 25px rgba(56, 189, 248, 0.2);
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+.modal-footer-text { font-size: 0.88rem; color: var(--muted); }
+
+/* ---------- Celulares ---------- */
+@media (max-width: 640px) {
+  .header-content { padding: 0.8rem 1rem; }
+  .metrics { width: 100%; }
+  .metric { flex: 1; justify-content: center; }
+  .main-container { padding: 1.2rem 1rem 2.5rem; }
+  .grid-carrito { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+  .search-box { width: 100%; }
+  .cart-card { padding: 1.2rem; }
+  .history-section { padding: 1.1rem; }
+
+  table, thead, tbody, tr, td { display: block; }
+  thead { position: absolute; left: -9999px; }
+  tbody tr { padding: 0.85rem 0; border-bottom: 1px solid var(--line-strong); }
+  tbody tr:last-child { border-bottom: none; }
+  td { display: flex; justify-content: space-between; gap: 1rem; padding: 0.25rem 0; border: none; text-align: right; }
+  td::before { content: attr(data-label); color: var(--muted); text-align: left; flex: none; }
+  tbody tr:hover td { background: none; }
+  td.vacio { display: block; text-align: center; }
+  td.vacio::before { content: none; }
+
+  .modal { align-items: flex-end; padding: 0; }
+  .modal-content { max-width: none; border-radius: var(--radius) var(--radius) 0 0; }
+  .modal-actions .btn { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+/* ========== Mejoras v1.1 ========== */
+
+/* Skip link accesibilidad */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  background: var(--primary);
+  color: var(--on-primary);
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  text-decoration: none;
+  transition: top 0.2s ease;
+}
+.skip-link:focus {
+  top: 0.75rem;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Empty state */
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+.empty-state i {
+  font-size: 2rem;
+  opacity: 0.5;
+}
+.empty-state p { max-width: 28ch; }
+
+/* History actions */
+.history-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-sm {
+  min-height: 2.2rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+/* Footer */
+.app-footer {
+  margin-top: 0.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.footer-note {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* Toasts */
+.toast-container {
+  position: fixed;
+  bottom: 1.25rem;
+  right: 1.25rem;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: min(360px, calc(100vw - 2rem));
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  animation: toast-in 0.25s ease;
+}
+.toast-out {
+  animation: toast-out 0.2s ease forwards;
+}
+.toast-icon { flex-shrink: 0; margin-top: 0.1rem; }
+.toast-ok .toast-icon { color: var(--ok); }
+.toast-warn .toast-icon { color: var(--warn); }
+.toast-info .toast-icon { color: var(--primary); }
+.toast-msg { flex: 1; font-size: 0.92rem; font-weight: 600; line-height: 1.35; }
+.toast-close {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  padding: 0.15rem;
+  min-height: auto;
+  border-radius: 6px;
+}
+.toast-close:hover { color: var(--ink); background: var(--line); }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes toast-out {
+  to { opacity: 0; transform: translateY(8px); }
+}
+
+/* Chips: mejor feedback de foco y pressed */
+.chip {
+  min-height: 2.2rem;
+}
+.chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Mejor contraste en métricas en móvil */
+@media (max-width: 640px) {
+  .toast-container {
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
+    max-width: none;
   }
-
-  if (historialGuardado) {
-    historialDevoluciones = JSON.parse(historialGuardado);
+  .app-footer {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
-function guardarEnLocalStorage() {
-  localStorage.setItem("espacio_digital_compus", JSON.stringify(computadoras));
-  localStorage.setItem("espacio_digital_historial", JSON.stringify(historialDevoluciones));
-}
-
-// Router principal de renderizado según la vista actual
-function renderizar() {
-  actualizarMetricas();
-  if (vistaActual === 'inicio') {
-    renderizarVistaInicio();
-  } else {
-    const textoBuscado = document.getElementById("input-busqueda").value.toLowerCase();
-    renderizarMatriz(textoBuscado);
-  }
-}
-
-// Vista inicial: tarjeta del Carrito 1 con Abrir, Prestar todo y Devolver todo
-function renderizarVistaInicio() {
-  const grid = document.getElementById("grid-carrito");
-  grid.innerHTML = '';
-  grid.classList.add("is-home");
-
-  document.getElementById("btn-volver-container").classList.add("hidden");
-  document.getElementById("search-box-container").classList.add("hidden");
-  document.getElementById("filtros-container").classList.add("hidden");
-
-  document.getElementById("titulo-seccion").innerHTML = `<i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i> Selección de carrito`;
-  document.getElementById("subtitulo-seccion").innerText = "Abrí el carrito para ver cada computadora, o prestá y devolvé todo junto.";
-
-  const disponiblesCount = computadoras.filter(c => c.estado === 'disponible').length;
-  const prestadasCount = computadoras.filter(c => c.estado === 'prestada').length;
-  const porcentaje = Math.round((disponiblesCount / TOTAL_COMPUTADORAS) * 100);
-
-  const cardCarrito = document.createElement("article");
-  cardCarrito.className = "cart-card";
-
-  cardCarrito.innerHTML = `
-    <div class="cart-head">
-      <div class="cart-icon" aria-hidden="true"><i class="fa-solid fa-laptop-house"></i></div>
-      <div>
-        <h3>Carrito principal</h3>
-        <p>Carrito N° 1, ${TOTAL_COMPUTADORAS} computadoras</p>
-      </div>
-    </div>
-
-    <div class="cart-meter">
-      <div class="cart-meter-bar" role="img" aria-label="${disponiblesCount} de ${TOTAL_COMPUTADORAS} disponibles" style="--p: ${porcentaje}%"><span></span></div>
-      <p><strong>${disponiblesCount}</strong> disponibles y <strong>${prestadasCount}</strong> prestadas</p>
-    </div>
-
-    <div class="cart-actions">
-      <button type="button" onclick="abrirCarrito1()" class="btn primary">
-        <i class="fa-solid fa-folder-open" aria-hidden="true"></i> Ver computadoras
-      </button>
-      <button type="button" onclick="prestarCarritoCompleto()" class="btn success" ${disponiblesCount === 0 ? 'disabled' : ''}>
-        <i class="fa-solid fa-hand-holding" aria-hidden="true"></i> Prestar todo el carrito
-      </button>
-      <button type="button" onclick="abrirModalDevolucionCarrito()" class="btn warn" ${prestadasCount === 0 ? 'disabled' : ''}>
-        <i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i> Devolver todo el carrito
-      </button>
-    </div>
-  `;
-
-  grid.appendChild(cardCarrito);
-}
-
-// Abre el modal para prestar el carrito completo
-function prestarCarritoCompleto() {
-  const disponibles = computadoras.filter(c => c.estado === 'disponible');
-  if (disponibles.length === 0) {
-    alert("No hay computadoras disponibles en el Carrito 1.");
-    return;
-  }
-
-  document.getElementById("prestamo-id-compu").value = "carrito_completo";
-  document.getElementById("modal-prestamo-titulo").innerText = `Carrito N° 1, ${disponibles.length} compus disponibles`;
-  document.getElementById("input-alumno").value = '';
-  document.getElementById("input-profesor").value = '';
-  document.getElementById("input-obs-salida").value = 'Préstamo completo de Carrito 1';
-
-  document.getElementById("modal-prestamo").classList.remove("hidden");
-  document.getElementById("input-alumno").focus();
-}
-
-// Abre el modal de devolución para el carrito completo
-function abrirModalDevolucionCarrito() {
-  const prestadas = computadoras.filter(c => c.estado === 'prestada');
-  if (prestadas.length === 0) {
-    alert("No hay computadoras prestadas actualmente en el Carrito 1.");
-    return;
-  }
-
-  document.getElementById("dev-id-compu").value = "carrito_completo";
-  document.getElementById("modal-devolucion-titulo").innerText = `Carrito N° 1, ${prestadas.length} compus fuera`;
-  document.getElementById("dev-alumno").innerText = "Préstamo grupal / Múltiples alumnos";
-  document.getElementById("dev-profesor").innerText = prestadas[0].profesor || "Profesor a cargo";
-  document.getElementById("dev-tiempo").innerText = "Múltiples tiempos de salida";
-  document.getElementById("input-falla").value = '';
-
-  document.getElementById("modal-devolucion").classList.remove("hidden");
-}
-
-function abrirCarrito1() {
-  vistaActual = 'detalle';
-  renderizar();
-}
-
-function volverACarritos() {
-  vistaActual = 'inicio';
-  filtroEstado = 'todas';
-  document.getElementById("input-busqueda").value = '';
-  renderizar();
-}
-
-function cambiarFiltro(valor) {
-  filtroEstado = valor;
-  renderizar();
-}
-
-// Vista detallada: muestra las computadoras del carrito
-function renderizarMatriz(filtro = '') {
-  const grid = document.getElementById("grid-carrito");
-  grid.innerHTML = '';
-  grid.classList.remove("is-home");
-
-  document.getElementById("btn-volver-container").classList.remove("hidden");
-  document.getElementById("search-box-container").classList.remove("hidden");
-  document.getElementById("filtros-container").classList.remove("hidden");
-
-  document.querySelectorAll("#filtros-container .chip").forEach(chip => {
-    const activo = chip.dataset.filtro === filtroEstado;
-    chip.classList.toggle("is-active", activo);
-    chip.setAttribute("aria-pressed", activo);
-  });
-
-  document.getElementById("titulo-seccion").innerHTML = `<i class="fa-solid fa-laptop" aria-hidden="true"></i> Computadoras del carrito 1`;
-  document.getElementById("subtitulo-seccion").innerText = "Prestá las disponibles o registrá la devolución de las que están afuera.";
-
-  let mostradas = 0;
-
-  computadoras.forEach(compu => {
-    const textoBuscado = `${compu.numero} ${compu.alumno} ${compu.profesor}`.toLowerCase();
-    if (filtro && !textoBuscado.includes(filtro)) return;
-    if (filtroEstado !== 'todas' && compu.estado !== filtroEstado) return;
-
-    mostradas++;
-    const esPrestada = compu.estado === 'prestada';
-
-    const card = document.createElement("div");
-    card.className = `card-compu ${esPrestada ? 'card-prestada' : 'card-disponible'}`;
-
-    card.innerHTML = `
-      <div class="card-top">
-        <div class="card-num"><small>Compu</small>${compu.numero}</div>
-        <button type="button" onclick="abrirModalQR('${compu.numero}')" class="qr-btn" title="Ver código QR" aria-label="Ver código QR de la compu ${compu.numero}">
-          <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
-        </button>
-      </div>
-
-      ${esPrestada ? `
-        <span class="estado out"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> Prestada</span>
-        <div class="card-body-prestada">
-          <p title="${esc(compu.alumno)}"><i class="fa-solid fa-user" aria-hidden="true"></i> ${esc(compu.alumno)}</p>
-          <p title="${esc(compu.profesor)}"><i class="fa-solid fa-user-tie" aria-hidden="true"></i> ${esc(compu.profesor)}</p>
-          <div class="timer" id="timer-${compu.id}">${calcularTiempoTranscurrido(compu.horaSalida)}</div>
-        </div>
-        <button type="button" onclick="abrirModalDevolucion(${compu.id})" class="btn warn btn-card">
-          <i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i> Devolver
-        </button>
-      ` : `
-        <span class="estado ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Disponible</span>
-        <button type="button" onclick="abrirModalPrestamo(${compu.id})" class="btn success btn-card">
-          <i class="fa-solid fa-hand-holding" aria-hidden="true"></i> Prestar
-        </button>
-      `}
-    `;
-
-    grid.appendChild(card);
-  });
-
-  if (mostradas === 0) {
-    grid.innerHTML = `<p class="empty">No hay computadoras que coincidan con la búsqueda o el filtro.</p>`;
-  }
-}
-
-function actualizarMetricas() {
-  const disponibles = computadoras.filter(c => c.estado === 'disponible').length;
-  const prestadas = computadoras.filter(c => c.estado === 'prestada').length;
-
-  document.getElementById("stat-disponibles").innerText = disponibles;
-  document.getElementById("stat-prestadas").innerText = prestadas;
-}
-
-function calcularTiempoTranscurrido(horaSalida) {
-  if (!horaSalida) return "00m 00s";
-  const inicio = new Date(horaSalida);
-  const ahora = new Date();
-  const diffMs = ahora - inicio;
-
-  const minutos = Math.floor(diffMs / 60000);
-  const segundos = Math.floor((diffMs % 60000) / 1000);
-
-  const minsStr = minutos < 10 ? `0${minutos}` : minutos;
-  const segsStr = segundos < 10 ? `0${segundos}` : segundos;
-
-  return `${minsStr}m ${segsStr}s`;
-}
-
-function actualizarCronometros() {
-  computadoras.forEach(compu => {
-    if (compu.estado === 'prestada') {
-      const el = document.getElementById(`timer-${compu.id}`);
-      if (el) el.innerText = calcularTiempoTranscurrido(compu.horaSalida);
-    }
-  });
-}
-
-function abrirModalPrestamo(id) {
-  const compu = computadoras.find(c => c.id === id);
-  if (!compu) return;
-
-  document.getElementById("prestamo-id-compu").value = compu.id;
-  document.getElementById("modal-prestamo-titulo").innerText = `Computadora N° ${compu.numero}`;
-  document.getElementById("input-alumno").value = '';
-  document.getElementById("input-profesor").value = '';
-  document.getElementById("input-obs-salida").value = '';
-
-  document.getElementById("modal-prestamo").classList.remove("hidden");
-  document.getElementById("input-alumno").focus();
-}
-
-function confirmarPrestamo(e) {
-  e.preventDefault();
-  const rawId = document.getElementById("prestamo-id-compu").value;
-  const alumno = document.getElementById("input-alumno").value.trim();
-  const profesor = document.getElementById("input-profesor").value.trim();
-  const obsSalida = document.getElementById("input-obs-salida").value.trim();
-  const ahora = new Date().toISOString();
-
-  if (rawId === "carrito_completo") {
-    computadoras.forEach(compu => {
-      if (compu.estado === 'disponible') {
-        compu.estado = 'prestada';
-        compu.alumno = alumno;
-        compu.profesor = profesor;
-        compu.obsSalida = obsSalida || 'Préstamo completo de Carrito 1';
-        compu.horaSalida = ahora;
-      }
-    });
-  } else {
-    const id = parseInt(rawId);
-    const compu = computadoras.find(c => c.id === id);
-    if (compu) {
-      compu.estado = 'prestada';
-      compu.alumno = alumno;
-      compu.profesor = profesor;
-      compu.obsSalida = obsSalida;
-      compu.horaSalida = ahora;
-    }
-  }
-
-  guardarEnLocalStorage();
-  cerrarModal('modal-prestamo');
-  renderizar();
-}
-
-function abrirModalDevolucion(id) {
-  const compu = computadoras.find(c => c.id === id);
-  if (!compu) return;
-
-  document.getElementById("dev-id-compu").value = compu.id;
-  document.getElementById("modal-devolucion-titulo").innerText = `Devolver Computadora N° ${compu.numero}`;
-  document.getElementById("dev-alumno").innerText = compu.alumno;
-  document.getElementById("dev-profesor").innerText = compu.profesor;
-  document.getElementById("dev-tiempo").innerText = calcularTiempoTranscurrido(compu.horaSalida);
-  document.getElementById("input-falla").value = '';
-
-  document.getElementById("modal-devolucion").classList.remove("hidden");
-  document.getElementById("input-falla").focus();
-}
-
-function confirmarDevolucion(e) {
-  e.preventDefault();
-  const rawId = document.getElementById("dev-id-compu").value;
-  const falla = document.getElementById("input-falla").value.trim();
-  const fechaHoraDevolucion = new Date().toLocaleString();
-
-  if (rawId === "carrito_completo") {
-    const prestadas = computadoras.filter(c => c.estado === 'prestada');
-    prestadas.forEach(compu => {
-      const tiempoTotal = calcularTiempoTranscurrido(compu.horaSalida);
-
-      historialDevoluciones.unshift({
-        numeroCompu: compu.numero,
-        alumno: compu.alumno,
-        profesor: compu.profesor,
-        fechaHora: fechaHoraDevolucion,
-        tiempoTotal: tiempoTotal,
-        falla: falla || 'Devolución completa de carrito'
-      });
-
-      compu.estado = 'disponible';
-      compu.alumno = '';
-      compu.profesor = '';
-      compu.obsSalida = '';
-      compu.horaSalida = null;
-    });
-  } else {
-    const id = parseInt(rawId);
-    const compu = computadoras.find(c => c.id === id);
-    if (compu) {
-      const tiempoTotal = calcularTiempoTranscurrido(compu.horaSalida);
-
-      historialDevoluciones.unshift({
-        numeroCompu: compu.numero,
-        alumno: compu.alumno,
-        profesor: compu.profesor,
-        fechaHora: fechaHoraDevolucion,
-        tiempoTotal: tiempoTotal,
-        falla: falla || 'Sin novedades'
-      });
-
-      compu.estado = 'disponible';
-      compu.alumno = '';
-      compu.profesor = '';
-      compu.obsSalida = '';
-      compu.horaSalida = null;
-    }
-  }
-
-  guardarEnLocalStorage();
-  cerrarModal('modal-devolucion');
-  renderizar();
-  renderizarHistorial();
-}
-
-function renderizarHistorial() {
-  const tbody = document.getElementById("tabla-historial");
-  tbody.innerHTML = '';
-
-  document.getElementById("historial-count").innerText = `${historialDevoluciones.length} ${historialDevoluciones.length === 1 ? 'registro' : 'registros'}`;
-
-  if (historialDevoluciones.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" class="vacio">Todavía no hay devoluciones registradas.</td></tr>`;
-    return;
-  }
-
-  historialDevoluciones.forEach(item => {
-    const tr = document.createElement("tr");
-    const tieneFalla = item.falla && item.falla !== 'Sin novedades' && item.falla !== 'Devolución completa de carrito';
-
-    tr.innerHTML = `
-      <td data-label="Compu"><strong>Compu ${esc(item.numeroCompu)}</strong></td>
-      <td data-label="Alumno">${esc(item.alumno)}</td>
-      <td data-label="Autorizó" class="muted">${esc(item.profesor)}</td>
-      <td data-label="Devuelta" class="muted">${esc(item.fechaHora)}</td>
-      <td data-label="Tiempo total" class="tiempo">${esc(item.tiempoTotal)}</td>
-      <td data-label="Observaciones">
-        ${tieneFalla
-          ? `<span class="falla-badge"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${esc(item.falla)}</span>`
-          : `<span class="sin-fallas">${esc(item.falla || 'Sin fallas')}</span>`}
-      </td>
-    `;
-    tbody.appendChild(tr);
-  });
-}
-
-function abrirModalQR(numeroCompu) {
-  document.getElementById("qr-compu-titulo").innerText = `Computadora N° ${numeroCompu}`;
-  const contenedorQR = document.getElementById("contenedor-qr");
-  contenedorQR.innerHTML = '';
-
-  new QRCode(contenedorQR, {
-    text: `EspacioDigital-Compu-${numeroCompu}`,
-    width: 130,
-    height: 130
-  });
-
-  document.getElementById("modal-qr").classList.remove("hidden");
-}
-
-function cerrarModal(id) {
-  const modal = document.getElementById(id);
-  if (modal) modal.classList.add("hidden");
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast-out { animation: none; }
 }
